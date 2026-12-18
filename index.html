@@ -78,6 +78,7 @@ if(p.foto){
 const img=document.createElement("img");
 img.src=p.foto;
 img.alt=p.nome;
+if(p.nome.startsWith("Kit Payot")){img.style.objectFit="cover";img.style.objectPosition="center center";}
 foto.append(img);
 }else{
 foto.textContent="Foto em preparação";
