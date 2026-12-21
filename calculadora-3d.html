@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculadora de impressão 3D</title>
+<meta name="claude:search" content="Calculadora de precificação de impressão 3D em reais. Você informa filamento, peso da peça, tempo de impressão, energia, desgaste da impressora, mão de obra, taxa de falha, embalagem, margem de lucro e taxa da plataforma, e ela mostra o custo detalhado e o preço de venda sugerido por unidade. Visual rosa e verde, com barras de composição do custo e botão para copiar o orçamento.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff3f9,#1a1216);--card:light-dark(#fff,#261c21);--ink:light-dark(#30422d,#f2e9ee);--soft:light-dark(#5d6b5a,#c3b5bd);--line:light-dark(#f3cfe1,#45323c);--pink:#ff1493;--pinkink:light-dark(#d1006f,#ff6bb5);--green:#405a36;--lime:#dcffac;--field:light-dark(#fff,#1f171b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,Arial,sans-serif;overflow-x:clip}
+header{background:linear-gradient(120deg,var(--pink) 35%,var(--green));color:#fff;padding:28px 16px 30px}
+header div,main{max-width:1180px;margin:auto}
+h1{font:700 clamp(32px,6vw,50px)/1.05 "Space Grotesk",Arial,sans-serif;margin:0 0 8px}
+header p{margin:0;max-width:60ch;opacity:.95}
+main{padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:0;background:var(--card);border-radius:18px;padding:16px 18px 18px;margin:0 0 16px;box-shadow:0 4px 15px #405a3620}
+legend{float:left;width:100%;font:700 19px/1.2 "Space Grotesk",Arial,sans-serif;margin-bottom:12px;color:var(--pinkink)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;clear:both}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+label small{font-weight:400;color:var(--soft);font-size:13px}
+input,select{font:16px Inter,Arial,sans-serif;padding:10px 12px;min-height:44px;border:2px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);width:100%}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--pink);outline-offset:1px;border-color:var(--pink)}
+.u{position:relative}.u input{padding-right:44px}.u span{position:absolute;right:12px;bottom:11px;font-size:13px;color:var(--soft);pointer-events:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;clear:both}
+button{font:700 15px Inter,Arial,sans-serif;border:0;border-radius:24px;padding:10px 16px;min-height:44px;cursor:pointer;background:light-dark(#e4efdd,#33402f);color:light-dark(#405a36,#dcffac)}
+button.on{background:var(--green);color:#fff}
+aside{position:sticky;top:16px}
+@media(max-width:860px){aside{position:static;order:-1}}
+.res{background:var(--green);color:#fff;border-radius:22px;padding:20px;box-shadow:0 6px 20px #405a3640}
+.res h2{margin:0;font-size:15px;font-weight:600;opacity:.9}
+.big{font:700 clamp(40px,7vw,58px)/1.05 "Space Grotesk",Arial,sans-serif;color:var(--lime);margin:6px 0 2px;overflow-wrap:anywhere}
+.sub{font-size:15px;opacity:.92;margin:0 0 14px}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.kp div{background:#ffffff1a;border-radius:12px;padding:8px 10px}
+.kp b{display:block;font-size:17px}.kp span{font-size:13px;opacity:.85}
+.bars{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:8px}
+.bars li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14px}
+.bars i{grid-column:1/-1;height:8px;border-radius:5px;background:#ffffff26;overflow:hidden}
+.bars i::before{content:"";display:block;height:100%;width:var(--w);background:var(--c,var(--lime));border-radius:5px}
+.res button{width:100%;background:var(--pink);color:#fff;font-size:16px}
+.ok{font-size:13px;text-align:center;min-height:20px;margin:8px 0 0}
+.warn{background:#ffe08a;color:#3b2f00;border-radius:10px;padding:8px 10px;font-size:14px;margin:0 0 12px}
+.note{font-size:13px;color:var(--soft);margin:10px 4px 0}
+footer{text-align:center;padding:10px 16px 30px;color:var(--soft);font-size:13px}
+@media(prefers-reduced-motion:no-preference){.bars i::before{transition:width .25s}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Calculadora de impressão 3D</h1>
+<p>Descubra quanto custa cada peça e por quanto vender: filamento, energia, desgaste da máquina, trabalho, falhas, embalagem e taxas da plataforma.</p>
+</div></header>
+
+<main>
+<form id="f" autocomplete="off">
+<fieldset>
+<legend>Material</legend>
+<div class="chips" id="mat"></div>
+<div class="g">
+<label>Preço do rolo<div class="u"><input id="precoRolo" type="number" min="0" step="0.01" inputmode="decimal" value="110"><span>R$</span></div></label>
+<label>Peso do rolo<div class="u"><input id="pesoRolo" type="number" min="1" step="1" inputmode="numeric" value="1000"><span>g</span></div></label>
+<label>Peso da impressão<small>Do fatiador, com suportes</small><div class="u"><input id="peso" type="number" min="0" step="0.1" inputmode="decimal" value="85"><span>g</span></div></label>
+<label>Peças por impressão<small>Quantas saem nessa mesa</small><input id="qtd" type="number" min="1" step="1" inputmode="numeric" value="1"></label>
+</div>
+</fieldset>
+
+<fieldset>
+<legend>Tempo e máquina</legend>
+<div class="g">
+<label>Tempo de impressão<div class="u"><input id="horas" type="number" min="0" step="1" inputmode="numeric" value="5"><span>h</span></div></label>
+<label>&nbsp;<div class="u"><input id="minutos" type="number" min="0" max="59" step="1" inputmode="numeric" value="30" aria-label="Minutos de impressão"><span>min</span></div></label>
+<label>Potência média<small>Consumo real, não o da fonte</small><div class="u"><input id="potencia" type="number" min="0" step="1" inputmode="numeric" value="150"><span>W</span></div></label>
+<label>Tarifa de energia<small>Valor da conta por kWh</small><div class="u"><input id="tarifa" type="number" min="0" step="0.01" inputmode="decimal" value="0.95"><span>R$</span></div></label>
+<label>Valor da impressora<div class="u"><input id="valorImp" type="number" min="0" step="1" inputmode="numeric" value="3500"><span>R$</span></div></label>
+<label>Vida útil estimada<small>Horas até se pagar</small><div class="u"><input id="vida" type="number" min="1" step="100" inputmode="numeric" value="5000"><span>h</span></div></label>
+<label>Manutenção<small>Bicos, correias, PEI…</small><div class="u"><input id="manut" type="number" min="0" step="0.01" inputmode="decimal" value="0.30"><span>R$/h</span></div></label>
+<label>Taxa de falha<small>Impressões perdidas</small><div class="u"><input id="falha" type="number" min="0" max="90" step="1" inputmode="numeric" value="10"><span>%</span></div></label>
+</div>
+</fieldset>
+
+<fieldset>
+<legend>Trabalho e extras</legend>
+<div class="g">
+<label>Seu tempo<small>Fatiar, tirar suporte, lixar, pintar</small><div class="u"><input id="trabalho" type="number" min="0" step="5" inputmode="numeric" value="20"><span>min</span></div></label>
+<label>Valor da sua hora<div class="u"><input id="valorHora" type="number" min="0" step="1" inputmode="decimal" value="30"><span>R$</span></div></label>
+<label>Embalagem<small>Por pedido</small><div class="u"><input id="embalagem" type="number" min="0" step="0.01" inputmode="decimal" value="3"><span>R$</span></div></label>
+<label>Outros materiais<small>Ímãs, parafusos, tinta</small><div class="u"><input id="outros" type="number" min="0" step="0.01" inputmode="decimal" value="0"><span>R$</span></div></label>
+</div>
+</fieldset>
+
+<fieldset>
+<legend>Preço de venda</legend>
+<div class="g">
+<label>Margem de lucro<small>Sobre o custo</small><div class="u"><input id="margem" type="number" min="0" step="5" inputmode="numeric" value="80"><span>%</span></div></label>
+<label>Onde vai vender<select id="canal">
+<option value="0">Venda direta (Pix)</option>
+<option value="4.99">Cartão / maquininha (≈5%)</option>
+<option value="14">Shopee (≈14%)</option>
+<option value="16">Mercado Livre clássico (≈16%)</option>
+<option value="20">Elo7 (≈20%)</option>
+<option value="custom">Outra taxa…</option>
+</select></label>
+<label>Taxa da plataforma<small>Comissão + pagamento</small><div class="u"><input id="taxa" type="number" min="0" max="90" step="0.1" inputmode="decimal" value="0"><span>%</span></div></label>
+<label>Taxa fixa por venda<small>Ex.: tarifa por item</small><div class="u"><input id="taxaFixa" type="number" min="0" step="0.01" inputmode="decimal" value="0"><span>R$</span></div></label>
+</div>
+<p class="note">As taxas das plataformas mudam com frequência: confira o valor atual no seu painel de vendedor.</p>
+</fieldset>
+</form>
+
+<aside>
+<section class="res" aria-live="polite">
+<h2>Preço sugerido por peça</h2>
+<div class="big" id="pUnit">R$ 0,00</div>
+<p class="sub" id="pSub"></p>
+<p class="warn" id="warn" hidden></p>
+<div class="kp">
+<div><b id="kCusto">—</b><span>custo/peça</span></div>
+<div><b id="kLucro">—</b><span>lucro/peça</span></div>
+<div><b id="kTaxa">—</b><span>taxas/peça</span></div>
+</div>
+<ul class="bars" id="bars"></ul>
+<button type="button" id="copiar">Copiar orçamento</button>
+<p class="ok" id="ok"></p>
+</section>
+<p class="note">Os valores iniciais são um exemplo; troque pelos seus. Tudo fica salvo neste navegador.</p>
+</aside>
+</main>
+<footer>Vale O Click • calculadora de precificação de impressão 3D</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const brl=n=>(isFinite(n)?n:0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num=i=>{const v=parseFloat(String($(i).value).replace(',','.'));return isFinite(v)&&v>0?v:0};
+const mats=[["PLA",110],["PETG",120],["ABS",100],["TPU",170],["Silk",140],["Resina",180]];
+const ids=["precoRolo","pesoRolo","peso","qtd","horas","minutos","potencia","tarifa","valorImp","vida","manut","falha","trabalho","valorHora","embalagem","outros","margem","canal","taxa","taxaFixa"];
+const KEY="calc3d-v1";
+let matAtual="PETG";
+
+function chips(){
+$("mat").innerHTML=mats.map(([n,p])=>`<button type="button" data-m="${n}" data-p="${p}" class="${n===matAtual?'on':''}">${n}</button>`).join('');
+}
+
+function calc(){
+const qtd=Math.max(1,Math.round(num("qtd")));
+const h=num("horas")+Math.min(num("minutos"),59)/60;
+const pesoRolo=num("pesoRolo")||1;
+const material=num("peso")*num("precoRolo")/pesoRolo;
+const energia=num("potencia")/1000*h*num("tarifa");
+const desgaste=num("valorImp")/(num("vida")||1)*h+num("manut")*h;
+const producao=material+energia+desgaste;
+const falhaPct=Math.min(num("falha"),90);
+const falhas=producao*falhaPct/100;
+const trabalho=num("trabalho")/60*num("valorHora");
+const extras=num("embalagem")+num("outros");
+const custo=producao+falhas+trabalho+extras;
+const taxaPct=Math.min(num("taxa"),90)/100;
+const taxaFixa=num("taxaFixa");
+const alvo=custo*(1+num("margem")/100);
+const preco=(alvo+taxaFixa*qtd)/(1-taxaPct);
+const taxas=preco*taxaPct+taxaFixa*qtd;
+const lucro=preco-taxas-custo;
+
+$("pUnit").textContent=brl(preco/qtd);
+$("pSub").textContent=qtd>1?`${brl(preco)} pela mesa com ${qtd} peças • ${h.toFixed(1).replace('.',',')} h de máquina`:`${h.toFixed(1).replace('.',',')} h de máquina • ${num("peso").toLocaleString('pt-BR')} g de material`;
+$("kCusto").textContent=brl(custo/qtd);
+$("kLucro").textContent=brl(lucro/qtd);
+$("kTaxa").textContent=brl(taxas/qtd);
+
+const parts=[["Filamento",material],["Energia",energia],["Desgaste e manutenção",desgaste],["Margem para falhas",falhas],["Seu trabalho",trabalho],["Embalagem e extras",extras],["Taxas da venda",taxas,"#ff8fc8"],["Lucro",lucro,"#fff"]];
+const tot=parts.reduce((s,p)=>s+Math.max(p[1],0),0)||1;
+$("bars").innerHTML=parts.map(([n,v,c])=>`<li><span>${n}</span><b>${brl(v/qtd)}</b><i style="--w:${(Math.max(v,0)/tot*100).toFixed(1)}%${c?';--c:'+c:''}"></i></li>`).join('');
+
+const w=$("warn");
+if(material===0){w.hidden=false;w.textContent="Informe o peso da impressão e o preço do rolo para calcular o filamento."}
+else if(num("margem")<20){w.hidden=false;w.textContent="Margem abaixo de 20%: qualquer reimpressão ou desconto pode virar prejuízo."}
+else w.hidden=true;
+
+window._orc={qtd,h,material,energia,desgaste,falhas,trabalho,extras,custo,taxas,lucro,preco};
+salvar();
+}
+
+function salvar(){try{const o={m:matAtual};ids.forEach(i=>o[i]=$(i).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+function carregar(){try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(!o)return;ids.forEach(i=>{if(o[i]!=null)$(i).value=o[i]});if(o.m!==undefined)matAtual=o.m}catch(e){}}
+
+$("mat").addEventListener("click",e=>{
+const b=e.target.closest("button");if(!b)return;
+matAtual=b.dataset.m;$("precoRolo").value=b.dataset.p;
+$("pesoRolo").value=matAtual==="Resina"?1000:$("pesoRolo").value;
+chips();calc();
+});
+$("canal").addEventListener("change",()=>{const v=$("canal").value;if(v!=="custom")$("taxa").value=v;else $("taxa").focus();calc()});
+$("taxa").addEventListener("input",()=>{const o=[...$("canal").options].find(x=>x.value===$("taxa").value);$("canal").value=o?o.value:"custom"});
+$("precoRolo").addEventListener("input",()=>{matAtual="";chips()});
+$("f").addEventListener("input",calc);
+$("f").addEventListener("submit",e=>e.preventDefault());
+
+$("copiar").addEventListener("click",async()=>{
+const o=window._orc,u=v=>brl(v/o.qtd);
+const t=[`Orçamento de impressão 3D`,`Material: ${matAtual||"personalizado"} • ${num("peso")} g • ${o.h.toFixed(1).replace('.',',')} h${o.qtd>1?` • ${o.qtd} peças`:''}`,``,
+`Filamento: ${u(o.material)}`,`Energia: ${u(o.energia)}`,`Desgaste e manutenção: ${u(o.desgaste)}`,`Margem para falhas: ${u(o.falhas)}`,`Trabalho: ${u(o.trabalho)}`,`Embalagem e extras: ${u(o.extras)}`,
+`Custo por peça: ${u(o.custo)}`,`Taxas por peça: ${u(o.taxas)}`,`Lucro por peça: ${u(o.lucro)}`,``,`Preço sugerido por peça: ${u(o.preco)}`].join("\n");
+try{await navigator.clipboard.writeText(t);$("ok").textContent="Orçamento copiado!"}catch(e){$("ok").textContent="Não foi possível copiar neste navegador."}
+setTimeout(()=>$("ok").textContent="",2500);
+});
+
+carregar();chips();calc();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
