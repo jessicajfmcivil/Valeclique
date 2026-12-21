@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Calculadora de impressão 3D</title>
-<meta name="claude:search" content="Calculadora de precificação de impressão 3D em reais. Você informa filamento, peso da peça, tempo de impressão, energia, desgaste da impressora, mão de obra, taxa de falha, embalagem, margem de lucro e taxa da plataforma, e ela mostra o custo detalhado e o preço de venda sugerido por unidade. Visual rosa e verde, com barras de composição do custo e botão para copiar o orçamento.">
+<meta name="claude:search" content="Calculadora de precificação de impressão 3D em reais. Você informa filamento, peso da peça, tempo de impressão, energia, desgaste da impressora, mão de obra, taxa de falha, embalagem, margem de lucro e taxa da plataforma, e ela mostra o custo detalhado e o preço de venda sugerido por unidade. Visual rosa e verde, com barras de composição do custo botão para copiar o orçamento e histórico de precificações confirmadas que pode ser baixado como planilha Excel (.xlsx) ou CSV.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -46,6 +46,19 @@ aside{position:sticky;top:16px}
 .ok{font-size:13px;text-align:center;min-height:20px;margin:8px 0 0}
 .warn{background:#ffe08a;color:#3b2f00;border-radius:10px;padding:8px 10px;font-size:14px;margin:0 0 12px}
 .note{font-size:13px;color:var(--soft);margin:10px 4px 0}
+.res input{border-color:#ffffff40;background:#ffffff14;color:#fff;margin:0 0 10px}.res input::placeholder{color:#ffffffaa}
+.res .sec{background:var(--lime);color:var(--green);margin-top:8px}
+.hist{max-width:1180px;margin:0 auto;padding:0 16px 30px}
+.hist h2{font:700 26px/1.1 "Space Grotesk",Arial,sans-serif;color:var(--pinkink);margin:0 0 6px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.acts .pri{background:var(--pink);color:#fff}
+.tw{background:var(--card);border-radius:18px;box-shadow:0 4px 15px #405a3620;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--soft)}td.n{text-align:right;font-variant-numeric:tabular-nums}
+td b{color:var(--pinkink)}
+.x{background:none;color:var(--soft);min-height:36px;padding:6px 10px}
+.vazio{padding:20px;color:var(--soft);text-align:center}
 footer{text-align:center;padding:10px 16px 30px;color:var(--soft);font-size:13px}
 @media(prefers-reduced-motion:no-preference){.bars i::before{transition:width .25s}}
 </style>
@@ -124,12 +137,27 @@ footer{text-align:center;padding:10px 16px 30px;color:var(--soft);font-size:13px
 <div><b id="kTaxa">—</b><span>taxas/peça</span></div>
 </div>
 <ul class="bars" id="bars"></ul>
+<input id="nome" placeholder="Nome da peça ou cliente (opcional)" aria-label="Nome da peça ou cliente">
 <button type="button" id="copiar">Copiar orçamento</button>
+<button type="button" id="salvar" class="sec">✓ Confirmar e salvar na planilha</button>
 <p class="ok" id="ok"></p>
 </section>
 <p class="note">Os valores iniciais são um exemplo; troque pelos seus. Tudo fica salvo neste navegador.</p>
 </aside>
 </main>
+
+<section class="hist" id="historico">
+<h2>Precificações salvas</h2>
+<p class="note" style="margin:0">Cada vez que você confirma, a precificação entra aqui. Os dados ficam guardados neste navegador e aparelho; baixe a planilha para ter uma cópia.</p>
+<div class="acts">
+<button type="button" id="xlsx" class="pri">Baixar planilha Excel (.xlsx)</button>
+<button type="button" id="csv">Baixar CSV</button>
+<button type="button" id="copTab">Copiar para Google Planilhas</button>
+<button type="button" id="limpar">Apagar tudo</button>
+</div>
+<p class="ok" id="okH" style="text-align:left"></p>
+<div class="tw"><table><thead><tr><th>Data</th><th>Peça / cliente</th><th>Material</th><th>Peso</th><th>Tempo</th><th>Qtd</th><th>Canal</th><th>Custo/peça</th><th>Lucro/peça</th><th>Preço/peça</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+</section>
 <footer>Vale O Click • calculadora de precificação de impressão 3D</footer>
 
 <script>
@@ -209,9 +237,64 @@ try{await navigator.clipboard.writeText(t);$("ok").textContent="Orçamento copia
 setTimeout(()=>$("ok").textContent="",2500);
 });
 
-carregar();chips();calc();
+const HKEY="calc3d-historico-v1";
+let hist=[];try{hist=JSON.parse(localStorage.getItem(HKEY)||"[]")||[]}catch(e){}
+const gravar=()=>{try{localStorage.setItem(HKEY,JSON.stringify(hist));return true}catch(e){return false}};
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const r2=n=>Math.round(n*100)/100;
+const msgH=t=>{$("okH").textContent=t;setTimeout(()=>$("okH").textContent="",3000)};
+const cols=[["Data","data"],["Peça / cliente","nome"],["Material","material"],["Peso (g)","peso"],["Tempo (h)","horas"],["Quantidade","qtd"],["Canal de venda","canal"],["Filamento","filamento"],["Energia","energia"],["Desgaste e manutenção","desgaste"],["Margem para falhas","falhas"],["Trabalho","trabalho"],["Embalagem e extras","extras"],["Custo por peça","custo"],["Taxas por peça","taxas"],["Lucro por peça","lucro"],["Margem (%)","margem"],["Preço por peça","preco"],["Preço total","total"]];
+
+function desenhar(){
+$("tb").innerHTML=hist.length?hist.map((r,i)=>`<tr><td>${esc(r.data)}</td><td>${esc(r.nome||"—")}</td><td>${esc(r.material)}</td><td class="n">${esc(r.peso)} g</td><td class="n">${esc(String(r.horas).replace('.',','))} h</td><td class="n">${esc(r.qtd)}</td><td>${esc(r.canal)}</td><td class="n">${brl(r.custo)}</td><td class="n">${brl(r.lucro)}</td><td class="n"><b>${brl(r.preco)}</b></td><td><button type="button" class="x" data-i="${i}" aria-label="Remover">✕</button></td></tr>`).join(''):`<tr><td colspan="11" class="vazio">Nenhuma precificação salva ainda. Use "Confirmar e salvar" no painel verde.</td></tr>`;
+}
+
+$("salvar").addEventListener("click",()=>{
+const o=window._orc,u=v=>r2(v/o.qtd),c=$("canal");
+const d=new Date(),p=n=>String(n).padStart(2,"0");
+hist.unshift({data:`${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`,nome:$("nome").value.trim(),material:matAtual||"Personalizado",peso:num("peso"),horas:r2(o.h),qtd:o.qtd,canal:c.value==="custom"?`Outra (${num("taxa")}%)`:c.options[c.selectedIndex].text,filamento:u(o.material),energia:u(o.energia),desgaste:u(o.desgaste),falhas:u(o.falhas),trabalho:u(o.trabalho),extras:u(o.extras),custo:u(o.custo),taxas:u(o.taxas),lucro:u(o.lucro),margem:num("margem"),preco:u(o.preco),total:r2(o.preco)});
+desenhar();
+$("ok").textContent=gravar()?"Salvo na planilha! Veja abaixo.":"Salvo só nesta aba: o navegador não deixou guardar.";
+$("nome").value="";setTimeout(()=>$("ok").textContent="",3000);
+});
+$("tb").addEventListener("click",e=>{const b=e.target.closest(".x");if(!b)return;hist.splice(+b.dataset.i,1);gravar();desenhar()});
+let confirmaLimpar=0;
+$("limpar").addEventListener("click",()=>{
+if(!hist.length)return;
+if(Date.now()-confirmaLimpar>4000){confirmaLimpar=Date.now();$("limpar").textContent="Toque de novo para apagar";setTimeout(()=>$("limpar").textContent="Apagar tudo",4000);return}
+hist=[];gravar();desenhar();$("limpar").textContent="Apagar tudo";msgH("Histórico apagado.");
+});
+const nomeArq=ext=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return `precificacoes-3d-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.${ext}`};
+const baixar=(blob,nome)=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+const linhas=()=>hist.slice().reverse().map(r=>cols.map(([,k])=>r[k]??""));
+function csv(){
+if(!hist.length)return msgH("Salve alguma precificação primeiro.");
+const f=v=>typeof v==="number"?String(v).replace('.',','):`"${String(v).replace(/"/g,'""')}"`;
+const t=[cols.map(c=>f(c[0])),...linhas().map(l=>l.map(f))].map(l=>l.join(";")).join("\r\n");
+baixar(new Blob(["\ufeff"+t],{type:"text/csv;charset=utf-8"}),nomeArq("csv"));msgH("CSV baixado.");
+}
+$("csv").addEventListener("click",csv);
+$("xlsx").addEventListener("click",()=>{
+if(!hist.length)return msgH("Salve alguma precificação primeiro.");
+if(!window.XLSX){msgH("Não carregou o gerador de Excel; baixando em CSV (abre no Excel também).");return csv()}
+const ws=XLSX.utils.aoa_to_sheet([cols.map(c=>c[0]),...linhas()]);
+const money=new Set(["filamento","energia","desgaste","falhas","trabalho","extras","custo","taxas","lucro","preco","total"]);
+const rng=XLSX.utils.decode_range(ws["!ref"]);
+cols.forEach(([,k],ci)=>{if(!money.has(k))return;for(let ri=1;ri<=rng.e.r;ri++){const c=ws[XLSX.utils.encode_cell({r:ri,c:ci})];if(c)c.z='"R$" #,##0.00'}});
+ws["!cols"]=cols.map(([n])=>({wch:Math.max(10,n.length+2)}));
+const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Precificações");
+XLSX.writeFile(wb,nomeArq("xlsx"));msgH("Planilha baixada.");
+});
+$("copTab").addEventListener("click",async()=>{
+if(!hist.length)return msgH("Salve alguma precificação primeiro.");
+const t=[cols.map(c=>c[0]),...linhas().map(l=>l.map(v=>typeof v==="number"?String(v).replace('.',','):v))].map(l=>l.join("\t")).join("\n");
+try{await navigator.clipboard.writeText(t);msgH("Copiado! Cole na célula A1 de uma planilha.")}catch(e){msgH("Não foi possível copiar neste navegador.")}
+});
+
+carregar();chips();calc();desenhar();
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </body>
 </html>
