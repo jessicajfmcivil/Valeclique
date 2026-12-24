@@ -20,6 +20,7 @@ main{max-width:1050px;margin:auto;padding:20px}
 .produto{background:white;border-radius:18px;overflow:hidden;box-shadow:0 4px 15px #405a3620;display:flex;flex-direction:column}
 .foto{height:170px;background:#ffe4f1;display:grid;place-items:center;text-align:center;color:#405a36}
 .foto img{width:100%;height:100%;object-fit:contain}
+.alternar-foto{margin:7px 12px 0;padding:8px 6px;border:1px solid #e4efdd;border-radius:8px;background:#f5f9f0;color:#405a36;font-size:12px;font-weight:bold;cursor:pointer;min-height:36px}
 .info{padding:15px;display:flex;flex-direction:column;gap:10px;flex:1}
 .loja{color:#405a36;font-size:12px;font-weight:bold}
 .preco{color:#e60083;font-size:22px;font-weight:bold}
@@ -54,9 +55,12 @@ const produtos=[
 {nome:"Kit com 2 xícaras Gratidão 120 ml com pires de madeira",categoria:"Casa e Cozinha",loja:"Shopee",preco:38.39,link:"https://s.shopee.com.br/1ChxmNMHj",foto:"file_0000000058ac820ea4353a9617917bfb.webp"},
 {nome:"Kit Coala Home Chá Branco com 4 produtos",categoria:"Casa e Aromas",loja:"Shopee",preco:67.9,link:"https://s.shopee.com.br/2Vu982j3s7",foto:"file_000000004a98820ea5b4405e14125fdb.jpg"},
 {nome:"Gel de limpeza facial Principia GL-01 350 g",categoria:"Beleza e Skincare",loja:"Shopee",preco:47,link:"https://s.shopee.com.br/4qHxoTzzbu",foto:"file_00000000e30c820eb3e5bd224510f148.webp"},
-{nome:"Kit Payot Vitamina C sabonete hidratante e tônico revitalizante 220 ml",categoria:"Beleza e Skincare",loja:"Shopee",preco:59.4,link:"https://s.shopee.com.br/907WmTSuuc",foto:"file_000000001d64820ea124c26d6e4fad13.png"}
+{nome:"Kit Payot Vitamina C sabonete hidratante e tônico revitalizante 220 ml",categoria:"Beleza e Skincare",loja:"Shopee",preco:59.4,link:"https://s.shopee.com.br/907WmTSuuc",foto:"file_000000001d64820ea124c26d6e4fad13.png"},
+{"nome":"Conjunto fitness feminino","categoria":"Moda Fitness","loja":"Shopee","preco":54.9,"link":"https://s.shopee.com.br/115Uxk4xCT","foto":"IMG_0232.webp","foto2":"IMG_0231.webp"},
+{"nome":"Garrafa térmica Watersy 530 ml","categoria":"Casa e Cozinha","loja":"Shopee","preco":30.99,"link":"https://s.shopee.com.br/4fynKeeAGy","foto":"IMG_0233.webp"},
+{"nome":"Coturno preto GM GOD","categoria":"Moda e Calçados","loja":"Shopee","preco":125.4,"link":"https://s.shopee.com.br/70Mi72xaTl","foto":"IMG_0235.webp","foto2":"IMG_0236.webp"}
 ];
-const categorias=["Todos","Casa e Escritório","Casa e Cozinha","Casa e Aromas","Beleza e Skincare"];
+const categorias=["Todos","Casa e Escritório","Casa e Cozinha","Casa e Aromas","Beleza e Skincare","Moda Fitness","Moda e Calçados"];
 let atual="Todos";
 const lista=document.getElementById("produtos");
 
@@ -75,6 +79,7 @@ return;
 filtrados.forEach(p=>{
 const card=document.createElement("article");
 card.className="produto";
+let alternar=null;
 const foto=document.createElement("div");
 foto.className="foto";
 if(p.foto){
@@ -83,6 +88,20 @@ img.src=p.foto;
 img.alt=p.nome;
 if(p.nome.startsWith("Kit Payot")){img.style.objectFit="cover";img.style.objectPosition="center 50%";}
 foto.append(img);
+if(p.foto2){
+let segunda=false;
+alternar=document.createElement("button");
+alternar.type="button";
+alternar.className="alternar-foto";
+const atualizarFoto=()=>{
+img.src=segunda?p.foto2:p.foto;
+img.alt=p.nome+" — foto "+(segunda?2:1);
+alternar.textContent=segunda?"← Foto 1 de 2":"Ver foto 2 de 2 →";
+alternar.setAttribute("aria-label",(segunda?"Mostrar foto 1: ":"Mostrar foto 2: ")+p.nome);
+};
+alternar.onclick=()=>{segunda=!segunda;atualizarFoto();};
+atualizarFoto();
+}
 }else{
 foto.textContent="Foto em preparação";
 }
@@ -103,7 +122,9 @@ comprar.target="_blank";
 comprar.rel="noopener noreferrer sponsored";
 comprar.textContent="Ver oferta";
 info.append(loja,nome,preco,comprar);
-card.append(foto,info);
+card.append(foto);
+if(alternar)card.append(alternar);
+card.append(info);
 lista.append(card);
 });
 }
